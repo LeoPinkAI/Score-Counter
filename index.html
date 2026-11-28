@@ -33,6 +33,7 @@
 
         * {
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
         html, body {
             margin: 0;
@@ -43,6 +44,8 @@
             color: var(--text-main);
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
             transition: background-color 0.2s, color 0.2s;
         }
 
@@ -65,52 +68,58 @@
             justify-content: space-between;
             align-items: center;
             height: 60px;
-            padding: 0 15px;
+            padding: 0 12px;
             border-bottom: 2px solid var(--text-main);
             flex-shrink: 0;
             transition: background-color 0.2s, border-color 0.2s;
         }
         .header .title {
-            font-size: 1.3rem;
+            font-size: 1.2rem;
             font-weight: 900;
-            letter-spacing: 1px;
+            letter-spacing: 0.5px;
             text-transform: uppercase;
         }
         .header .right-box {
             display: flex;
             justify-content: flex-end;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
         }
 
-        /* 頂部功能按鈕通用樣式 */
+        /* 頂部功能按鈕 */
         .header-btn {
             border: none;
             height: 32px;
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             font-weight: bold;
             border-radius: 5px;
             cursor: pointer;
-            transition: transform 0.1s, background-color 0.2s, color 0.2s;
+            transition: transform 0.1s, background-color 0.2s, color 0.2s, opacity 0.2s;
             outline: none;
             display: flex;
             align-items: center;
             justify-content: center;
+            white-space: nowrap;
         }
-        .header-btn:active {
+        .header-btn:active:not(:disabled) {
             transform: scale(0.95);
         }
-
-        /* 極簡黑白切換小方塊 */
+        .header-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+        .add-player-btn {
+            padding: 0 10px;
+            background-color: var(--name-bg);
+            color: var(--name-text);
+        }
         .invert-btn {
-            width: 32px; /* 縮成正方形 */
+            width: 32px;
             background-color: #718096;
             color: #FFFFFF;
         }
-        
-        /* 重置按鈕 */
         .reset-btn {
-            padding: 0 14px;
+            padding: 0 12px;
             background-color: #4A5568;
             color: #FFFFFF;
         }
@@ -125,12 +134,13 @@
             overflow-y: hidden;
             min-height: 0;
             -webkit-overflow-scrolling: touch;
+            scroll-behavior: smooth;
         }
 
-        /* 每個玩家獨立卡牌 */
+        /* 每個玩家獨立卡牌 (4人時完美貼合手機螢幕，5至10人時自動橫向滑動) */
         .player-column {
             flex: 1;
-            min-width: 85px;
+            min-width: 80px;
             display: flex;
             flex-direction: column;
             height: 100%; 
@@ -151,8 +161,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.95rem;
+            font-size: 0.92rem;
             font-weight: bold;
+            padding: 0 4px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -173,7 +184,6 @@
             transition: background-color 0.2s;
         }
 
-        /* 每輪得分與小計 */
         .score-row {
             text-align: center;
             margin-bottom: 12px;
@@ -222,10 +232,9 @@
         }
         .action-btns {
             display: flex;
-            gap: 8px;
+            gap: 6px;
         }
 
-        /* 方塊按鈕 */
         .btn {
             background-color: var(--bg-card);
             color: var(--text-main);
@@ -243,20 +252,13 @@
             transform: scale(0.9);
             opacity: 0.8;
         }
-        .btn-plus {
-            width: 32px;
-            height: 32px;
+        .btn-plus, .btn-minus {
+            width: 31px;
+            height: 31px;
             font-size: 1.1rem;
         }
-        .btn-minus {
-            width: 32px;
-            height: 32px;
-            font-size: 1.1rem;
-        }
-        
-        /* 刪除按鈕 */
         .btn-trash {
-            width: 72px;
+            width: 68px;
             height: 26px;
             font-size: 0.75rem;
             font-weight: bold;
@@ -264,47 +266,261 @@
             border: 1px solid var(--border-dash);
             background-color: var(--bg-card);
             border-radius: 4px;
-            transition: all 0.2s;
         }
-        .btn-trash:active {
-            opacity: 0.7;
+
+        /* ==================== 計算機彈窗樣式 ==================== */
+        .calc-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.55);
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 1000;
+            padding: 10px;
+        }
+        .calc-overlay.active {
+            display: flex;
+        }
+
+        .calc-modal {
+            width: 100%;
+            max-width: 400px;
+            background-color: var(--bg-card);
+            border: 2px solid var(--text-main);
+            border-radius: 12px;
+            padding: 14px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            animation: slideUp 0.18s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .calc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .calc-target {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 1rem;
+            color: var(--text-main);
+        }
+        .calc-mode-badge {
+            background-color: var(--name-bg);
+            color: var(--name-text);
+            padding: 3px 10px;
+            border-radius: 5px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .calc-close {
+            background: none;
+            border: 1.5px solid var(--btn-border);
+            color: var(--text-sub);
+            border-radius: 6px;
+            width: 30px;
+            height: 30px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .calc-screen {
+            background-color: var(--bg-main);
+            border: 1.5px solid var(--btn-border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            min-height: 68px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-end;
+            overflow: hidden;
+        }
+        .calc-expr {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--text-main);
+            letter-spacing: 0.5px;
+            word-break: break-all;
+            text-align: right;
+        }
+        .calc-expr.placeholder {
+            color: var(--text-sub);
+            opacity: 0.5;
+        }
+        .calc-preview {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: var(--text-sub);
+            min-height: 18px;
+            margin-top: 2px;
+        }
+
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+        .calc-key {
+            height: 50px;
+            background-color: var(--bg-card);
+            color: var(--text-main);
+            border: 1.5px solid var(--btn-border);
+            border-radius: 8px;
+            font-size: 1.25rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.08s, opacity 0.1s;
+        }
+        .calc-key:active {
+            transform: scale(0.94);
+            opacity: 0.75;
+        }
+        .calc-key.op {
+            background-color: var(--bg-main);
+            font-size: 1.3rem;
+        }
+        .calc-key.action {
+            font-size: 1rem;
+            color: var(--text-sub);
+        }
+        .calc-key.confirm {
+            grid-column: span 2;
+            background-color: var(--name-bg);
+            color: var(--name-text);
+            border-color: var(--text-main);
+            font-size: 1.1rem;
         }
     </style>
 </head>
 <body>
 
     <div class="app-container">
+        <!-- 頂部導航列 -->
         <div class="header">
             <div class="title">ScoreCounter</div>
             <div class="right-box">
+                <button id="add-player-btn" class="header-btn add-player-btn" onclick="addPlayer()">+玩家</button>
                 <button id="theme-btn" class="header-btn invert-btn" onclick="toggleTheme()">黑</button>
                 <button class="header-btn reset-btn" onclick="resetAll()">重置</button>
             </div>
         </div>
 
+        <!-- 計分板主體 -->
         <div class="scoreboard" id="scoreboard"></div>
     </div>
 
-    <script>
-        var players = [
-            { name: '玩家 1', history: [] },
-            { name: '玩家 2', history: [] },
-            { name: '玩家 3', history: [] },
-            { name: '玩家 4', history: [] }
-        ];
+    <!-- 計算機輸入彈窗 -->
+    <div class="calc-overlay" id="calc-overlay" onclick="handleOverlayClick(event)">
+        <div class="calc-modal">
+            <div class="calc-header">
+                <div class="calc-target">
+                    <span id="calc-player-name">玩家 1</span>
+                    <span id="calc-mode-badge" class="calc-mode-badge" onclick="toggleCalcMode()">+ 加分</span>
+                </div>
+                <button class="calc-close" onclick="closeCalc()">✕</button>
+            </div>
 
-        // 智能黑白文字切換邏輯
+            <div class="calc-screen">
+                <div id="calc-expr" class="calc-expr placeholder">0</div>
+                <div id="calc-preview" class="calc-preview"></div>
+            </div>
+
+            <div class="calc-grid">
+                <button class="calc-key" onclick="pressKey('7')">7</button>
+                <button class="calc-key" onclick="pressKey('8')">8</button>
+                <button class="calc-key" onclick="pressKey('9')">9</button>
+                <button class="calc-key action" onclick="pressKey('BACK')">⌫</button>
+
+                <button class="calc-key" onclick="pressKey('4')">4</button>
+                <button class="calc-key" onclick="pressKey('5')">5</button>
+                <button class="calc-key" onclick="pressKey('6')">6</button>
+                <button class="calc-key op" onclick="pressKey('+')">+</button>
+
+                <button class="calc-key" onclick="pressKey('1')">1</button>
+                <button class="calc-key" onclick="pressKey('2')">2</button>
+                <button class="calc-key" onclick="pressKey('3')">3</button>
+                <button class="calc-key op" onclick="pressKey('-')">−</button>
+
+                <button class="calc-key action" onclick="pressKey('C')">C</button>
+                <button class="calc-key" onclick="pressKey('0')">0</button>
+                <button class="calc-key confirm" onclick="confirmCalc()">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var MAX_PLAYERS = 10;
+
+        function getDefaultPlayers() {
+            return [
+                { name: '玩家 1', history: [] },
+                { name: '玩家 2', history: [] },
+                { name: '玩家 3', history: [] },
+                { name: '玩家 4', history: [] }
+            ];
+        }
+
+        var players = getDefaultPlayers();
+
+        // 計算機狀態變數
+        var currentPlayerIndex = 0;
+        var isAddMode = true;
+        var calcExpression = '';
+
+        // 新增玩家 (最多 10 名)
+        function addPlayer() {
+            if (players.length >= MAX_PLAYERS) return;
+
+            var nextNum = players.length + 1;
+            players.push({ name: '玩家 ' + nextNum, history: [] });
+            renderScoreboard();
+
+            // 自動向右滑動至新增的玩家卡牌
+            var container = document.getElementById('scoreboard');
+            setTimeout(function() {
+                container.scrollLeft = container.scrollWidth;
+            }, 50);
+        }
+
+        // 黑白主題切換
         function toggleTheme() {
             var hasDark = document.body.classList.toggle('dark-theme');
-            // 如果當前變成了黑底 (dark-theme)，文字就顯示「白」；否則顯示「黑」
             document.getElementById('theme-btn').innerText = hasDark ? '白' : '黑';
         }
 
-        // 渲染介面
+        // 渲染計分板
         function renderScoreboard() {
             var container = document.getElementById('scoreboard');
             if (!container) return;
             container.innerHTML = '';
+
+            // 更新「+玩家」按鍵狀態 (達 10 人時自動停用)
+            var addBtn = document.getElementById('add-player-btn');
+            if (addBtn) {
+                addBtn.disabled = players.length >= MAX_PLAYERS;
+            }
 
             players.forEach(function(player, pIndex) {
                 var column = document.createElement('div');
@@ -342,7 +558,6 @@
                 });
                 column.appendChild(historyArea);
 
-                // 自動捲動
                 setTimeout(function() { historyArea.scrollTop = historyArea.scrollHeight; }, 50);
 
                 // 3. 總分顯示
@@ -361,12 +576,12 @@
                 var plusBtn = document.createElement('button');
                 plusBtn.className = 'btn btn-plus';
                 plusBtn.innerText = '+';
-                plusBtn.onclick = function() { modifyScore(pIndex, true); };
+                plusBtn.onclick = function() { openCalc(pIndex, true); };
 
                 var minusBtn = document.createElement('button');
                 minusBtn.className = 'btn btn-minus';
                 minusBtn.innerText = '-';
-                minusBtn.onclick = function() { modifyScore(pIndex, false); };
+                minusBtn.onclick = function() { openCalc(pIndex, false); };
 
                 actionBtns.appendChild(plusBtn);
                 actionBtns.appendChild(minusBtn);
@@ -383,24 +598,118 @@
             });
         }
 
-        // 計分邏輯
-        function modifyScore(index, isPositive) {
-            var actionText = isPositive ? "增加" : "減少";
-            var valStr = prompt("請輸入要為 " + players[index].name + " " + actionText + " 的分數:", "");
-            if (valStr === null || valStr.trim() === "") return;
-            
-            var val = parseInt(valStr, 10);
-            if (isNaN(val) || val < 0) {
-                alert("請輸入有效的正整數！");
+        // ==================== 計算機邏輯 ====================
+        function openCalc(index, isPositive) {
+            currentPlayerIndex = index;
+            isAddMode = isPositive;
+            calcExpression = '';
+
+            document.getElementById('calc-player-name').innerText = players[index].name;
+            updateCalcModeUI();
+            updateCalcDisplay();
+
+            document.getElementById('calc-overlay').classList.add('active');
+        }
+
+        function closeCalc() {
+            document.getElementById('calc-overlay').classList.remove('active');
+        }
+
+        function handleOverlayClick(e) {
+            if (e.target.id === 'calc-overlay') {
+                closeCalc();
+            }
+        }
+
+        function toggleCalcMode() {
+            isAddMode = !isAddMode;
+            updateCalcModeUI();
+            updateCalcDisplay();
+        }
+
+        function updateCalcModeUI() {
+            var badge = document.getElementById('calc-mode-badge');
+            badge.innerText = isAddMode ? '+ 加分' : '− 扣分';
+        }
+
+        function pressKey(key) {
+            if (key === 'C') {
+                calcExpression = '';
+            } else if (key === 'BACK') {
+                calcExpression = calcExpression.slice(0, -1);
+            } else if (key === '+' || key === '-') {
+                if (calcExpression === '') return;
+                var lastChar = calcExpression.slice(-1);
+                if (lastChar === '+' || lastChar === '-') {
+                    calcExpression = calcExpression.slice(0, -1) + key;
+                } else {
+                    calcExpression += key;
+                }
+            } else {
+                var parts = calcExpression.split(/[+-]/);
+                var currentPart = parts[parts.length - 1];
+                if (currentPart === '0') {
+                    calcExpression = calcExpression.slice(0, -1) + key;
+                } else {
+                    calcExpression += key;
+                }
+            }
+            updateCalcDisplay();
+        }
+
+        function evaluateExpression(expr) {
+            var clean = expr.replace(/[+-]+$/, '');
+            if (!clean) return null;
+            var tokens = clean.match(/[+-]?\d+/g);
+            if (!tokens) return null;
+            var total = 0;
+            for (var i = 0; i < tokens.length; i++) {
+                total += parseInt(tokens[i], 10);
+            }
+            return total;
+        }
+
+        function updateCalcDisplay() {
+            var exprEl = document.getElementById('calc-expr');
+            var previewEl = document.getElementById('calc-preview');
+
+            if (calcExpression === '') {
+                exprEl.innerText = '0';
+                exprEl.classList.add('placeholder');
+                previewEl.innerText = '';
                 return;
             }
 
-            var finalScore = isPositive ? val : -val;
-            players[index].history.push(finalScore);
+            exprEl.classList.remove('placeholder');
+            exprEl.innerText = calcExpression.replace(/-/g, '−');
+
+            var val = evaluateExpression(calcExpression);
+            if (val !== null) {
+                var finalVal = isAddMode ? val : -val;
+                if (finalVal === 0) finalVal = 0;
+                var sign = finalVal >= 0 ? '+' : '';
+                previewEl.innerText = '結果：' + sign + finalVal;
+            } else {
+                previewEl.innerText = '';
+            }
+        }
+
+        function confirmCalc() {
+            var val = evaluateExpression(calcExpression);
+            if (val === null) {
+                closeCalc();
+                return;
+            }
+
+            var finalScore = isAddMode ? val : -val;
+            if (finalScore === 0) finalScore = 0;
+
+            players[currentPlayerIndex].history.push(finalScore);
+            closeCalc();
             renderScoreboard();
         }
 
-        // 刪除最後一筆
+        // ==================== 其他功能 ====================
         function deleteLastScore(index) {
             if (players[index].history.length === 0) {
                 alert(players[index].name + " 目前沒有任何分數紀錄。");
@@ -412,7 +721,6 @@
             }
         }
 
-        // 改名字
         function editName(index) {
             var isDefault = players[index].name.indexOf('玩家') !== -1;
             var newName = prompt("請輸入該玩家的名字:", isDefault ? '' : players[index].name);
@@ -422,15 +730,9 @@
             }
         }
 
-        // 全域重置
         function resetAll() {
-            if (confirm("確定要重置計分板嗎？\n所有玩家的名字與分數將會全部清空還原。")) {
-                players = [
-                    { name: '玩家 1', history: [] },
-                    { name: '玩家 2', history: [] },
-                    { name: '玩家 3', history: [] },
-                    { name: '玩家 4', history: [] }
-                ];
+            if (confirm("確定要重置計分板嗎？\n所有玩家的名字與分數將會全部清空還原至 4 位玩家。")) {
+                players = getDefaultPlayers();
                 renderScoreboard();
             }
         }
